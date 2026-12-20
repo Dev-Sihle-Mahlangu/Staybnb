@@ -1,6 +1,6 @@
 # Staybnb - Airbnb Clone
 
-Staybnb is an Airbnb-inspired accommodation booking web application developed for Programming 742. The system allows guests to browse properties, request bookings, and complete check-in steps. Hosts can manage their properties and booking requests, while administrators can manage host applications and user roles.
+Staybnb is an Airbnb-inspired accommodation booking web application developed to showcase my C# skills. The system allows guests to browse properties, request bookings, and complete check-in steps. Hosts can manage their properties and booking requests, while administrators can manage host applications and user roles.
 
 ## Technologies Used
 
