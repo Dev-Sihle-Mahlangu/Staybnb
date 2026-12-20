@@ -1,0 +1,22 @@
+@model PropertyFormViewModel
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "Edit property" : "Add property";
+}
+<div style="max-width: 860px;">
+    @if (!isEdit)
+    {
+        <p class="text-muted">New listings are reviewed by an admin before they go live. At least one photo is required.</p>
+    }
+    <form asp-action="@(isEdit ? "EditProperty" : "AddProperty")" method="post" enctype="multipart/form-data" novalidate>
+        <partial name="_PropertyFormFields" model="Model" />
+        <div class="d-flex gap-2 mt-3">
+            <button type="submit" class="btn btn-brand">@(isEdit ? "Save changes" : "Submit for approval")</button>
+            <a class="btn btn-outline-secondary" asp-action="Properties">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

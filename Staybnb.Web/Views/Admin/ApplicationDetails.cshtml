@@ -1,0 +1,58 @@
+@model HostApplication
+@{
+    ViewData["Title"] = "Application #" + Model.Id;
+    var p = Model.Property!;
+}
+<a asp-action="Applications" class="small text-decoration-none"><i class="bi bi-chevron-left"></i> Host requests</a>
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 my-3">
+    <div>
+        <h2 class="h4 mb-1">@p.Title</h2>
+        <div class="text-muted">Applicant: @Model.ApplicationUser?.FullName (@Model.ApplicationUser?.Email)</div>
+    </div>
+    <span class="badge fs-6 @Fmt.ApplicationBadge(Model.Status)">@Model.Status</span>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="sb-panel">
+            <div class="row g-2 mb-3">
+                @foreach (var img in p.Images.OrderBy(i => i.Id))
+                {
+                    <div class="col-6 col-md-4"><a href="@img.ImageUrl" target="_blank" rel="noopener"><img src="@img.ImageUrl" class="img-fluid rounded" style="height:120px;width:100%;object-fit:cover" alt="Property photo" onerror="this.onerror=null;this.src='/images/placeholder.svg'" /></a></div>
+                }
+            </div>
+            <p style="white-space: pre-line">@p.Description</p>
+            <dl class="row mb-0 small">
+                <dt class="col-sm-4">Address</dt><dd class="col-sm-8">@p.Address, @p.City</dd>
+                <dt class="col-sm-4">Type</dt><dd class="col-sm-8">@p.PropertyType</dd>
+                <dt class="col-sm-4">Price per night</dt><dd class="col-sm-8">@Fmt.Money(p.PricePerNight)</dd>
+                <dt class="col-sm-4">Cleaning fee</dt><dd class="col-sm-8">@Fmt.Money(p.CleaningFee)</dd>
+                <dt class="col-sm-4">Capacity</dt><dd class="col-sm-8">@p.MaxGuests guests, @p.Bedrooms bedrooms, @p.Beds beds, @p.Bathrooms baths</dd>
+                <dt class="col-sm-4">Amenities</dt><dd class="col-sm-8">@(p.Amenities.Count == 0 ? "None" : string.Join(", ", p.Amenities.Select(a => a.Name)))</dd>
+                <dt class="col-sm-4">Applied</dt><dd class="col-sm-8">@Fmt.DateTimeLocal(Model.AppliedAt)</dd>
+            </dl>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="sb-panel">
+            <div class="sb-panel-title">Decision</div>
+            @if (Model.Status == ApplicationStatus.Pending)
+            {
+                <form asp-action="ApproveApplication" asp-route-id="@Model.Id" method="post" class="mb-3" data-confirm="Approve this application? The user becomes a Host and loses the Guest role.">
+                    <button class="btn btn-success w-100">Approve application</button>
+                </form>
+                <form asp-action="RejectApplication" asp-route-id="@Model.Id" method="post">
+                    <label class="form-label small" for="reason">Rejection reason (shown to the applicant)</label>
+                    <textarea id="reason" name="reason" class="form-control mb-2" rows="3" maxlength="500"></textarea>
+                    <button class="btn btn-outline-danger w-100">Reject application</button>
+                </form>
+            }
+            else
+            {
+                <p class="mb-1">Reviewed by <strong>@(Model.ReviewedBy?.FullName ?? "an admin")</strong> on @(Model.ReviewedAt == null ? "-" : Fmt.DateTimeLocal(Model.ReviewedAt.Value)).</p>
+                @if (!string.IsNullOrWhiteSpace(Model.RejectionReason)) { <p class="text-danger small mb-0">Reason: @Model.RejectionReason</p> }
+            }
+        </div>
+    </div>
+</div>

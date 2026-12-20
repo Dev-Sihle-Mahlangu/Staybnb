@@ -1,0 +1,10 @@
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.log
+appsettings.Production.json
+secrets.json
+Staybnb.Web/App_Data/
+Staybnb.Web/wwwroot/uploads/

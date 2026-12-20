@@ -1,0 +1,33 @@
+@model PropertyCardViewModel
+@{
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var isGuest = User.IsInRole(RoleNames.Guest);
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<div class="sb-card">
+    <div class="sb-card-media">
+        <a asp-controller="Properties" asp-action="Details" asp-route-id="@Model.Id">
+            <img src="@(Model.ImageUrl ?? "/images/placeholder.svg")" alt="@Model.Title" loading="lazy" onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+        </a>
+        @if (isGuest)
+        {
+            <form asp-controller="Properties" asp-action="ToggleWishlist" asp-route-id="@Model.Id" asp-route-returnUrl="@returnUrl" method="post" class="sb-heart">
+                <button type="submit" class="btn btn-light btn-sm rounded-circle" aria-label="Toggle wishlist">
+                    <i class="bi @(Model.IsWishlisted ? "bi-heart-fill text-danger" : "bi-heart")"></i>
+                </button>
+            </form>
+        }
+        else if (!isAuthenticated)
+        {
+            <a class="sb-heart btn btn-light btn-sm rounded-circle" asp-controller="Account" asp-action="Login" aria-label="Log in to save"><i class="bi bi-heart"></i></a>
+        }
+        <span class="sb-card-count"><i class="bi bi-camera-fill"></i> @Model.ImageCount</span>
+    </div>
+    <a class="sb-card-body" asp-controller="Properties" asp-action="Details" asp-route-id="@Model.Id">
+        <div class="sb-card-loc"><i class="bi bi-geo-alt-fill"></i> @Model.City, South Africa</div>
+        <div class="sb-card-title">@Model.Title</div>
+        <div class="sb-card-type">@Model.PropertyType</div>
+        <div class="sb-card-price"><strong>@Fmt.Money(Model.PricePerNight)</strong> <span class="text-muted">per night</span></div>
+        <div class="sb-card-rating"><i class="bi bi-star-fill"></i> @Model.AverageRating.ToString("0.0") <span class="text-muted">(@Model.ReviewCount)</span></div>
+    </a>
+</div>

@@ -1,0 +1,9 @@
+@{
+    // Hosts and Admins get the sidebar dashboard shell on their own pages;
+    // Guests and visitors get the public marketplace layout.
+    var routeController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var dashboardControllers = new[] { "Host", "Admin", "Users", "Messages", "Notifications", "HostApplication" };
+    var isStaff = User.IsInRole(RoleNames.Host) || User.IsInRole(RoleNames.Admin) || User.IsInRole(RoleNames.SuperAdmin);
+
+    Layout = isStaff && dashboardControllers.Contains(routeController) ? "_DashboardLayout" : "_Layout";
+}

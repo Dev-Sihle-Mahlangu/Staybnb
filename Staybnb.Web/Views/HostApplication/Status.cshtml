@@ -1,0 +1,62 @@
+@model List<HostApplication>
+@{
+    ViewData["Title"] = "Host application status";
+}
+<div class="@(User.IsInRole(RoleNames.Host) ? "" : "container py-4")">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h1 class="h3 mb-0">Host application status</h1>
+        @if (User.IsInRole(RoleNames.Guest))
+        {
+            <a class="btn btn-brand" asp-action="Create">New application</a>
+        }
+        else
+        {
+            <a class="btn btn-brand" asp-controller="Host" asp-action="AddProperty">Add another property</a>
+        }
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="sb-panel text-center py-5">
+            <i class="bi bi-file-earmark-text display-4 text-muted"></i>
+            <p class="text-muted mt-3">You haven't submitted a host application yet.</p>
+        </div>
+    }
+    else
+    {
+        @foreach (var a in Model)
+        {
+            <div class="sb-panel">
+                <div class="sb-prop-row">
+                    <img class="sb-prop-thumb" src="@(a.Property?.Images.OrderBy(i => i.Id).Select(i => i.ImageUrl).FirstOrDefault() ?? "/images/placeholder.svg")" alt="" onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                            <div>
+                                <div class="fw-semibold">@a.Property?.Title</div>
+                                <div class="small text-muted">@a.Property?.City &middot; @Fmt.Money(a.Property?.PricePerNight ?? 0) / night</div>
+                            </div>
+                            <span class="badge @Fmt.ApplicationBadge(a.Status)">@a.Status</span>
+                        </div>
+                        <div class="small text-muted mt-2">Applied @Fmt.DateTimeLocal(a.AppliedAt)</div>
+                        @if (a.ReviewedAt != null)
+                        {
+                            <div class="small text-muted">Reviewed @Fmt.DateTimeLocal(a.ReviewedAt.Value)</div>
+                        }
+                        @if (a.Status == ApplicationStatus.Rejected && !string.IsNullOrWhiteSpace(a.RejectionReason))
+                        {
+                            <div class="alert alert-danger small mt-2 mb-0">Reason: @a.RejectionReason</div>
+                        }
+                        @if (a.Status == ApplicationStatus.Approved)
+                        {
+                            <div class="alert alert-success small mt-2 mb-0">Approved - this listing is live. <a asp-controller="Host" asp-action="Dashboard">Go to your Host dashboard</a>.</div>
+                        }
+                        @if (a.Status == ApplicationStatus.Pending)
+                        {
+                            <div class="alert alert-warning small mt-2 mb-0">Under review by an admin.</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>

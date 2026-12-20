@@ -1,0 +1,24 @@
+@model List<Booking>
+@{
+    ViewData["Title"] = "All bookings";
+}
+<div class="sb-panel p-0 table-responsive">
+    <table class="table table-hover mb-0">
+        <thead class="table-light"><tr><th>#</th><th>Guest</th><th>Property</th><th>Dates</th><th>Total</th><th>Status</th><th>Payment</th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">No bookings yet.</td></tr> }
+        @foreach (var b in Model)
+        {
+            <tr>
+                <td>@b.Id</td>
+                <td>@b.Guest?.FullName</td>
+                <td>@b.Property?.Title</td>
+                <td>@Fmt.Date(b.CheckInDate) &rarr; @Fmt.Date(b.CheckOutDate)</td>
+                <td>@Fmt.Money(b.TotalPrice)</td>
+                <td><span class="badge @Fmt.BookingBadge(b.Status)">@b.Status</span></td>
+                <td>@b.Payment?.Status</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

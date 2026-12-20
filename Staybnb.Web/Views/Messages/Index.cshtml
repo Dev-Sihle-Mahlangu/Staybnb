@@ -1,0 +1,30 @@
+@model List<ConversationSummaryViewModel>
+@{
+    ViewData["Title"] = "Messages";
+}
+<div class="@(User.IsInRole(RoleNames.Guest) ? "container py-4" : "")">
+    <h1 class="h4 mb-3">Inbox</h1>
+    @if (Model.Count == 0)
+    {
+        <div class="sb-panel text-center text-muted py-5">
+            <i class="bi bi-envelope-open display-5"></i>
+            <p class="mt-2 mb-0">No conversations yet. Use "Contact host" on a property page to start one.</p>
+        </div>
+    }
+    else
+    {
+        <div class="sb-panel p-0">
+            @foreach (var c in Model)
+            {
+                <a class="sb-notif @(c.UnreadCount > 0 ? "unread" : "")" asp-action="Conversation" asp-route-id="@c.OtherUserId">
+                    <div class="d-flex justify-content-between">
+                        <strong>@c.OtherUserName</strong>
+                        <span class="small text-muted">@Fmt.TimeAgo(c.LastTimestamp)</span>
+                    </div>
+                    <div class="small text-muted">@c.LastMessage</div>
+                    @if (c.UnreadCount > 0) { <span class="badge bg-danger mt-1">@c.UnreadCount unread</span> }
+                </a>
+            }
+        </div>
+    }
+</div>

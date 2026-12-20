@@ -1,0 +1,57 @@
+@model GuestDashboardViewModel
+@{
+    ViewData["Title"] = "My dashboard";
+}
+<div class="container py-4">
+    <h1 class="h3">Hi @Model.Name, welcome back!</h1>
+    <p class="text-muted">Here's what's happening with your trips.</p>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="sb-stat"><div class="sb-stat-value">@Model.TotalBookings</div><div class="sb-stat-label">Total bookings</div></div></div>
+        <div class="col-6 col-md-3"><div class="sb-stat"><div class="sb-stat-value">@Model.PendingBookings</div><div class="sb-stat-label">Awaiting host</div></div></div>
+        <div class="col-6 col-md-3"><div class="sb-stat"><div class="sb-stat-value">@Model.UpcomingStays</div><div class="sb-stat-label">Upcoming stays</div></div></div>
+        <div class="col-6 col-md-3"><div class="sb-stat"><div class="sb-stat-value">@Model.WishlistCount</div><div class="sb-stat-label">Saved stays</div></div></div>
+    </div>
+
+    <div class="sb-panel">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="sb-panel-title mb-0">Upcoming approved stays</div>
+            <a asp-controller="Bookings" asp-action="Index" class="small">View all bookings</a>
+        </div>
+        @if (Model.Upcoming.Count == 0)
+        {
+            <p class="text-muted mb-0">No approved stays yet. <a asp-controller="Home" asp-action="Index">Find a place to stay</a>.</p>
+        }
+        else
+        {
+            @foreach (var b in Model.Upcoming)
+            {
+                <div class="d-flex justify-content-between align-items-center border-top py-2 flex-wrap gap-2">
+                    <div>
+                        <div class="fw-semibold">@b.Property?.Title</div>
+                        <div class="small text-muted">@Fmt.Date(b.CheckInDate) &rarr; @Fmt.Date(b.CheckOutDate) &middot; @b.Nights night@(b.Nights == 1 ? "" : "s")</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge @Fmt.CheckInBadge(b.GuestCheckIn?.Status ?? CheckInStatus.NotStarted)">Check-in: @(b.GuestCheckIn?.Status ?? CheckInStatus.NotStarted)</span>
+                        <a class="btn btn-brand btn-sm" asp-controller="CheckIn" asp-action="Index" asp-route-id="@b.Id">Check-in</a>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <div class="sb-panel d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            <div class="sb-panel-title mb-1">Share your space on Staybnb</div>
+            <div class="text-muted small">Apply to become a Host. An admin reviews every application.</div>
+        </div>
+        @if (Model.HasPendingApplication)
+        {
+            <a class="btn btn-outline-secondary" asp-controller="HostApplication" asp-action="Status">Application under review</a>
+        }
+        else
+        {
+            <a class="btn btn-outline-brand" asp-controller="HostApplication" asp-action="Create">Become a Host</a>
+        }
+    </div>
+</div>

@@ -1,0 +1,56 @@
+@model HostDashboardViewModel
+@{
+    ViewData["Title"] = "Host dashboard";
+}
+<h2 class="h4 mb-1">Welcome back, @Model.Name</h2>
+<p class="text-muted">Here's how your listings are performing.</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="sb-stat"><div class="sb-stat-label">Properties</div><div class="sb-stat-value">@Model.TotalProperties</div><div class="sb-stat-sub">@Model.ActiveProperties active</div></div></div>
+    <div class="col-6 col-lg-3"><div class="sb-stat"><div class="sb-stat-label">Total bookings</div><div class="sb-stat-value">@Model.TotalBookings</div><div class="sb-stat-sub warn">@Model.PendingRequests pending</div></div></div>
+    <div class="col-6 col-lg-3"><div class="sb-stat"><div class="sb-stat-label">Total earnings</div><div class="sb-stat-value">@Fmt.Money(Model.TotalEarnings)</div><div class="sb-stat-sub">approved bookings</div></div></div>
+    <div class="col-6 col-lg-3"><div class="sb-stat"><div class="sb-stat-label">Average rating</div><div class="sb-stat-value">@Model.AverageRating.ToString("0.0")</div><div class="sb-stat-sub">@Model.ReviewCount reviews</div></div></div>
+</div>
+
+@if (Model.PendingRequests > 0 || Model.AwaitingVerification > 0)
+{
+    <div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+            @if (Model.PendingRequests > 0) { <span class="me-3"><strong>@Model.PendingRequests</strong> booking request(s) need a decision.</span> }
+            @if (Model.AwaitingVerification > 0) { <span><strong>@Model.AwaitingVerification</strong> guest check-in(s) need document verification.</span> }
+        </div>
+        <a class="btn btn-sm btn-brand" asp-action="Bookings">Review now</a>
+    </div>
+}
+
+<div class="sb-panel">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div class="sb-panel-title mb-0">Recent booking requests</div>
+        <a asp-action="Bookings" class="small">View all</a>
+    </div>
+    @if (Model.RecentBookings.Count == 0)
+    {
+        <p class="text-muted mb-0">No bookings yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Guest</th><th>Property</th><th>Dates</th><th>Total</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var b in Model.RecentBookings)
+                {
+                    <tr>
+                        <td>@b.Guest?.FullName</td>
+                        <td>@b.Property?.Title</td>
+                        <td>@Fmt.Date(b.CheckInDate) &rarr; @Fmt.Date(b.CheckOutDate)</td>
+                        <td>@Fmt.Money(b.TotalPrice)</td>
+                        <td><span class="badge @Fmt.BookingBadge(b.Status)">@b.Status</span></td>
+                        <td class="text-end"><a class="btn btn-outline-secondary btn-sm" asp-action="BookingDetails" asp-route-id="@b.Id">Open</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

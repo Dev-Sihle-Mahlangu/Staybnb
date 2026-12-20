@@ -1,0 +1,15 @@
+@model NavCountersViewModel
+<a class="sb-icon-btn" asp-controller="Messages" asp-action="Index" title="Messages" aria-label="Messages">
+    <i class="bi bi-envelope-fill"></i>
+    @if (Model.UnreadMessages > 0)
+    {
+        <span class="sb-badge">@(Model.UnreadMessages > 9 ? "9+" : Model.UnreadMessages.ToString())</span>
+    }
+</a>
+<a class="sb-icon-btn" asp-controller="Notifications" asp-action="Index" title="Notifications" aria-label="Notifications">
+    <i class="bi bi-bell-fill"></i>
+    @if (Model.UnreadNotifications > 0)
+    {
+        <span class="sb-badge">@(Model.UnreadNotifications > 9 ? "9+" : Model.UnreadNotifications.ToString())</span>
+    }
+</a>

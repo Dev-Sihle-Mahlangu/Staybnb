@@ -1,0 +1,68 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = Model.IsSuperAdmin ? "SuperAdmin dashboard" : "Admin dashboard";
+}
+<h2 class="h4 mb-1">Welcome, @Model.Name</h2>
+<p class="text-muted">Platform overview and items needing review.</p>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="sb-stat"><div class="sb-stat-label">Users</div><div class="sb-stat-value">@Model.TotalUsers</div><div class="sb-stat-sub">@Model.ApprovedHosts approved host(s)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="sb-stat"><div class="sb-stat-label">Pending applications</div><div class="sb-stat-value">@Model.PendingApplications</div><div class="sb-stat-sub warn">awaiting review</div></div></div>
+    <div class="col-6 col-lg-3"><div class="sb-stat"><div class="sb-stat-label">Active properties</div><div class="sb-stat-value">@Model.ActiveProperties</div><div class="sb-stat-sub">@Model.TotalBookings bookings (@Model.PendingBookings pending)</div></div></div>
+    <div class="col-6 col-lg-3"><div class="sb-stat"><div class="sb-stat-label">Revenue (paid)</div><div class="sb-stat-value">@Fmt.Money(Model.PlatformRevenue)</div><div class="sb-stat-sub">approved bookings</div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="sb-panel">
+            <div class="d-flex justify-content-between"><div class="sb-panel-title">Recent host applications</div><a class="small" asp-action="Applications">View all</a></div>
+            @if (Model.RecentApplications.Count == 0) { <p class="text-muted mb-0">No applications yet.</p> }
+            @foreach (var a in Model.RecentApplications)
+            {
+                <div class="d-flex justify-content-between align-items-center border-top py-2">
+                    <div>
+                        <div class="fw-semibold">@a.Property?.Title</div>
+                        <div class="small text-muted">@a.ApplicationUser?.FullName &middot; @Fmt.TimeAgo(a.AppliedAt)</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge @Fmt.ApplicationBadge(a.Status)">@a.Status</span>
+                        <a class="btn btn-outline-secondary btn-sm" asp-action="ApplicationDetails" asp-route-id="@a.Id">Review</a>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="sb-panel">
+            <div class="d-flex justify-content-between"><div class="sb-panel-title">Recent activity</div><a class="small" asp-action="ActivityLogs">View all</a></div>
+            @if (Model.RecentActivity.Count == 0) { <p class="text-muted mb-0">No activity yet.</p> }
+            @foreach (var l in Model.RecentActivity)
+            {
+                <div class="border-top py-2 small">
+                    <span class="badge text-bg-light border">@l.ActivityType</span>
+                    <strong>@l.Action</strong> &middot; @(l.User?.Email ?? "system")
+                    <span class="text-muted float-end">@Fmt.TimeAgo(l.CreatedAt)</span>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="sb-panel">
+    <div class="sb-panel-title">Recent bookings</div>
+    @if (Model.RecentBookings.Count == 0) { <p class="text-muted mb-0">No bookings yet.</p> }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>#</th><th>Guest</th><th>Property</th><th>Dates</th><th>Total</th><th>Status</th></tr></thead>
+                <tbody>
+                @foreach (var b in Model.RecentBookings)
+                {
+                    <tr><td>@b.Id</td><td>@b.Guest?.FullName</td><td>@b.Property?.Title</td><td>@Fmt.Date(b.CheckInDate) &rarr; @Fmt.Date(b.CheckOutDate)</td><td>@Fmt.Money(b.TotalPrice)</td><td><span class="badge @Fmt.BookingBadge(b.Status)">@b.Status</span></td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

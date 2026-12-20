@@ -1,0 +1,38 @@
+@model ConversationViewModel
+@{
+    ViewData["Title"] = "Chat with " + Model.OtherUserName;
+    var me = User.GetUserId();
+}
+<div class="@(User.IsInRole(RoleNames.Guest) ? "container py-4" : "")" style="max-width: 780px;">
+    <a asp-action="Index" class="small text-decoration-none"><i class="bi bi-chevron-left"></i> Inbox</a>
+    <h1 class="h5 my-2">@Model.OtherUserName</h1>
+
+    <div class="sb-thread mb-3" id="thread">
+        @if (Model.Messages.Count == 0)
+        {
+            <p class="text-muted text-center my-4">No messages yet. Say hello!</p>
+        }
+        @foreach (var m in Model.Messages)
+        {
+            <div class="d-flex">
+                <div class="sb-bubble @(m.SenderId == me ? "me" : "them")">
+                    @m.Content
+                    <small>@Fmt.DateTimeLocal(m.Timestamp)@(m.SenderId == me ? (m.IsRead ? " · Read" : " · Sent") : "")</small>
+                </div>
+            </div>
+        }
+    </div>
+
+    <form asp-action="Send" method="post" class="d-flex gap-2">
+        <input type="hidden" name="ReceiverId" value="@Model.OtherUserId" />
+        <input name="Content" class="form-control" maxlength="2000" placeholder="Write a message..." required autocomplete="off" />
+        <button class="btn btn-brand"><i class="bi bi-send-fill"></i></button>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        var t = document.getElementById("thread");
+        if (t) t.scrollTop = t.scrollHeight;
+    </script>
+}

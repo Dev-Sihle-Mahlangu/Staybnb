@@ -1,0 +1,177 @@
+@model CheckInWizardViewModel
+@{
+    ViewData["Title"] = "Check-in";
+    var bookingId = Model.Booking.Id;
+    var current = Model.CheckIn.CurrentStep;
+    var labels = new[] { "House rules", "Arrival details", "Documents", "Review & submit" };
+    string StepClass(int n) => n == Model.Step ? "current" : (n < current || Model.ReadOnly ? "done" : "");
+}
+<div class="container py-4" style="max-width: 820px;">
+    <a asp-controller="Bookings" asp-action="Details" asp-route-id="@bookingId" class="small text-decoration-none"><i class="bi bi-chevron-left"></i> Back to booking</a>
+    <h1 class="h3 mt-2">Check-in for @Model.PropertyTitle</h1>
+    <p class="text-muted">@Fmt.Date(Model.Booking.CheckInDate) &rarr; @Fmt.Date(Model.Booking.CheckOutDate) &middot;
+        Status: <span class="badge @Fmt.CheckInBadge(Model.CheckIn.Status)">@Model.CheckIn.Status</span></p>
+
+    <div class="sb-steps">
+        @for (var i = 1; i <= 4; i++)
+        {
+            if (i <= current || Model.ReadOnly)
+            {
+                <a class="sb-step @StepClass(i)" asp-action="Index" asp-route-id="@bookingId" asp-route-step="@i">@i. @labels[i - 1]</a>
+            }
+            else
+            {
+                <span class="sb-step">@i. @labels[i - 1]</span>
+            }
+        }
+    </div>
+
+    @if (Model.ReadOnly)
+    {
+        <div class="alert alert-info small">
+            @if (Model.CheckIn.Status == CheckInStatus.AwaitingVerification)
+            {
+                <text>Your check-in was submitted and is waiting for the host to verify your documents.</text>
+            }
+            else if (Model.CheckIn.Status is CheckInStatus.Verified or CheckInStatus.Completed)
+            {
+                <text>Your check-in is verified. Nothing more to do - enjoy your stay!</text>
+            }
+            else
+            {
+                <text>This check-in can no longer be edited.</text>
+            }
+        </div>
+    }
+
+    <div class="sb-panel">
+    @switch (Model.Step)
+    {
+        case 1:
+            <div class="sb-panel-title">Step 1 &middot; @Model.CheckInTitle</div>
+            @if (Model.Rules.Count == 0)
+            {
+                <p class="text-muted">The host has not set any special rules.</p>
+            }
+            else
+            {
+                <ul>
+                    @foreach (var rule in Model.Rules)
+                    {
+                        <li>@rule</li>
+                    }
+                </ul>
+            }
+            @if (!Model.ReadOnly)
+            {
+                <form asp-action="AcceptRules" asp-route-id="@bookingId" method="post">
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="accepted" value="true" id="accepted" @(Model.CheckIn.RulesAcceptedAt != null ? "checked" : "") />
+                        <label class="form-check-label" for="accepted">I have read and accept the house rules.</label>
+                    </div>
+                    <button type="submit" class="btn btn-brand">Continue</button>
+                </form>
+            }
+            break;
+
+        case 2:
+            <div class="sb-panel-title">Step 2 &middot; Arrival details</div>
+            <form asp-action="SaveArrival" method="post">
+                <input type="hidden" name="BookingId" value="@bookingId" />
+                <fieldset @(Model.ReadOnly ? "disabled" : null)>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="ArrivalTime">Expected arrival time</label>
+                            <input class="form-control" type="time" id="ArrivalTime" name="ArrivalTime" value="@Model.CheckIn.ArrivalTime" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="ContactPhone">Contact phone</label>
+                            <input class="form-control" type="tel" id="ContactPhone" name="ContactPhone" value="@Model.CheckIn.ContactPhone" maxlength="30" required />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="Notes">Notes for the host (optional)</label>
+                            <textarea class="form-control" id="Notes" name="Notes" rows="3" maxlength="500">@Model.CheckIn.Notes</textarea>
+                        </div>
+                    </div>
+                </fieldset>
+                @if (!Model.ReadOnly)
+                {
+                    <button type="submit" class="btn btn-brand mt-3">Save and continue</button>
+                }
+            </form>
+            break;
+
+        case 3:
+            <div class="sb-panel-title">Step 3 &middot; Identity documents</div>
+            @if (Model.RequiredDocuments.Count == 0)
+            {
+                <p class="text-muted">This host does not require any documents. Continue to review.</p>
+            }
+            else
+            {
+                <p class="text-muted small">Upload a clear JPG, PNG, WebP or PDF (max 8 MB). Documents are private: only you and your host can see them.</p>
+                @foreach (var docType in Model.RequiredDocuments)
+                {
+                    var uploaded = Model.CheckIn.Documents.FirstOrDefault(d => d.DocumentType == docType);
+                    <div class="border rounded p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div class="fw-semibold">@docType</div>
+                            @if (uploaded != null)
+                            {
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge @Fmt.DocumentBadge(uploaded.Status)">@uploaded.Status</span>
+                                    <a class="small" target="_blank" rel="noopener" asp-controller="Documents" asp-action="Open" asp-route-id="@uploaded.Id">@uploaded.OriginalFileName</a>
+                                </div>
+                            }
+                        </div>
+                        @if (uploaded?.Status == DocumentStatus.Rejected && !string.IsNullOrWhiteSpace(uploaded.ReviewNote))
+                        {
+                            <div class="small text-danger mt-1">Host note: @uploaded.ReviewNote</div>
+                        }
+                        @if (!Model.ReadOnly)
+                        {
+                            <form asp-action="UploadDocument" asp-route-id="@bookingId" method="post" enctype="multipart/form-data" class="d-flex gap-2 mt-2 flex-wrap">
+                                <input type="hidden" name="documentType" value="@docType" />
+                                <input type="file" name="file" class="form-control" style="max-width: 320px;" accept=".jpg,.jpeg,.png,.webp,.pdf" required />
+                                <button type="submit" class="btn btn-outline-brand btn-sm">@(uploaded == null ? "Upload" : "Replace")</button>
+                            </form>
+                        }
+                    </div>
+                }
+            }
+            @if (!Model.ReadOnly)
+            {
+                <a class="btn btn-brand @(Model.AllDocumentsUploaded ? "" : "disabled")" asp-action="Index" asp-route-id="@bookingId" asp-route-step="4"
+                   aria-disabled="@(Model.AllDocumentsUploaded ? "false" : "true")">Continue to review</a>
+            }
+            break;
+
+        default:
+            <div class="sb-panel-title">Step 4 &middot; Review &amp; submit</div>
+            <dl class="row mb-3">
+                <dt class="col-sm-4">House rules</dt>
+                <dd class="col-sm-8">@(Model.CheckIn.RulesAcceptedAt != null ? "Accepted" : "Not accepted")</dd>
+                <dt class="col-sm-4">Arrival time</dt>
+                <dd class="col-sm-8">@(Model.CheckIn.ArrivalTime ?? "-")</dd>
+                <dt class="col-sm-4">Contact phone</dt>
+                <dd class="col-sm-8">@(Model.CheckIn.ContactPhone ?? "-")</dd>
+                <dt class="col-sm-4">Documents</dt>
+                <dd class="col-sm-8">
+                    @if (Model.RequiredDocuments.Count == 0) { <text>None required</text> }
+                    @foreach (var docType in Model.RequiredDocuments)
+                    {
+                        var d = Model.CheckIn.Documents.FirstOrDefault(x => x.DocumentType == docType);
+                        <div>@docType: @(d == null ? "Missing" : d.Status.ToString())</div>
+                    }
+                </dd>
+            </dl>
+            @if (!Model.ReadOnly)
+            {
+                <form asp-action="Submit" asp-route-id="@bookingId" method="post">
+                    <button type="submit" class="btn btn-brand">Submit check-in</button>
+                </form>
+            }
+            break;
+    }
+    </div>
+</div>

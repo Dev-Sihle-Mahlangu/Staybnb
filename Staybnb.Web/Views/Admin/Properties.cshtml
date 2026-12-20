@@ -1,0 +1,25 @@
+@model List<HostProperty>
+@{
+    ViewData["Title"] = "All properties";
+}
+<div class="sb-panel p-0 table-responsive">
+    <table class="table table-hover mb-0">
+        <thead class="table-light"><tr><th>Property</th><th>Host</th><th>City</th><th>Price</th><th>Application</th><th>Listing</th><th></th></tr></thead>
+        <tbody>
+        @if (Model.Count == 0) { <tr><td colspan="7" class="text-center text-muted py-4">No properties yet.</td></tr> }
+        @foreach (var p in Model)
+        {
+            var status = p.Application?.Status ?? ApplicationStatus.Approved;
+            <tr>
+                <td>@p.Title</td>
+                <td>@p.Host?.FullName</td>
+                <td>@p.City</td>
+                <td>@Fmt.Money(p.PricePerNight)</td>
+                <td><span class="badge @Fmt.ApplicationBadge(status)">@status</span></td>
+                <td><span class="badge @(p.IsActive ? "text-bg-success" : "text-bg-secondary")">@(p.IsActive ? "Active" : "Inactive")</span></td>
+                <td class="text-end"><a class="btn btn-outline-secondary btn-sm" asp-controller="Properties" asp-action="Details" asp-route-id="@p.Id">View</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,114 @@
+@model Booking
+@{
+    ViewData["Title"] = "Booking #" + Model.Id;
+    var checkIn = Model.GuestCheckIn;
+    var subtotal = Model.TotalPrice - Model.CleaningFee - Model.ServiceFee;
+    var required = checkIn?.CheckInProcess == null ? new List<string>() : CheckInProcessSteps.Parse(checkIn.CheckInProcess.StepsJson).RequiredDocuments;
+}
+<a asp-action="Bookings" class="small text-decoration-none"><i class="bi bi-chevron-left"></i> Booking requests</a>
+
+<div class="d-flex justify-content-between align-items-start flex-wrap gap-2 my-3">
+    <div>
+        <h2 class="h4 mb-1">@Model.Property?.Title</h2>
+        <div class="text-muted">@Model.Guest?.FullName &middot; @Model.Guest?.Email</div>
+    </div>
+    <span class="badge fs-6 @Fmt.BookingBadge(Model.Status)">@Model.Status</span>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="sb-panel">
+            <div class="sb-panel-title">Stay</div>
+            <div class="row">
+                <div class="col-6 col-md-3"><div class="small text-muted">Check-in</div><div class="fw-semibold">@Fmt.Date(Model.CheckInDate)</div></div>
+                <div class="col-6 col-md-3"><div class="small text-muted">Check-out</div><div class="fw-semibold">@Fmt.Date(Model.CheckOutDate)</div></div>
+                <div class="col-6 col-md-3"><div class="small text-muted">Nights</div><div class="fw-semibold">@Model.Nights</div></div>
+                <div class="col-6 col-md-3"><div class="small text-muted">Guests</div><div class="fw-semibold">@Model.GuestCount</div></div>
+            </div>
+            <hr />
+            <div class="d-flex gap-2 flex-wrap">
+                @if (Model.Status == BookingStatus.Pending)
+                {
+                    <form asp-action="ApproveBooking" asp-route-id="@Model.Id" method="post"><button class="btn btn-success">Approve request</button></form>
+                    <form asp-action="RejectBooking" asp-route-id="@Model.Id" method="post" data-confirm="Reject this booking request?"><button class="btn btn-outline-danger">Reject request</button></form>
+                }
+                @if (Model.Status == BookingStatus.Approved)
+                {
+                    <form asp-action="MarkCheckedIn" asp-route-id="@Model.Id" method="post">
+                        <button class="btn btn-brand" @(checkIn?.Status == CheckInStatus.Verified ? null : "disabled")>Mark guest as checked in</button>
+                    </form>
+                    @if (checkIn?.Status != CheckInStatus.Verified)
+                    {
+                        <span class="small text-muted align-self-center">Available once the guest's documents are verified.</span>
+                    }
+                }
+                @if (Model.Status == BookingStatus.CheckedIn)
+                {
+                    <form asp-action="CompleteStay" asp-route-id="@Model.Id" method="post" data-confirm="Mark this stay as completed?"><button class="btn btn-outline-success">Complete stay</button></form>
+                }
+                <a class="btn btn-outline-secondary" asp-controller="Messages" asp-action="Conversation" asp-route-id="@Model.GuestId"><i class="bi bi-chat-dots"></i> Message guest</a>
+            </div>
+        </div>
+
+        <div class="sb-panel">
+            <div class="sb-panel-title">Guest check-in</div>
+            @if (checkIn == null)
+            {
+                <p class="text-muted mb-0">The guest has not started the check-in yet.</p>
+            }
+            else
+            {
+                <div class="mb-3">
+                    <span class="badge @Fmt.CheckInBadge(checkIn.Status)">@checkIn.Status</span>
+                    @if (checkIn.ArrivalTime != null) { <span class="ms-2 small text-muted">Arrival: @checkIn.ArrivalTime &middot; Phone: @checkIn.ContactPhone</span> }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(checkIn.Notes)) { <div class="small mb-3"><strong>Guest notes:</strong> @checkIn.Notes</div> }
+
+                @if (required.Count == 0)
+                {
+                    <p class="text-muted small mb-0">No documents are required for this property.</p>
+                }
+                @foreach (var docType in required)
+                {
+                    var doc = checkIn.Documents.FirstOrDefault(d => d.DocumentType == docType);
+                    <div class="border rounded p-3 mb-2">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div class="fw-semibold">@docType</div>
+                            @if (doc == null) { <span class="badge text-bg-secondary">Not uploaded</span> }
+                            else { <span class="badge @Fmt.DocumentBadge(doc.Status)">@doc.Status</span> }
+                        </div>
+                        @if (doc != null)
+                        {
+                            <div class="mt-2"><a target="_blank" rel="noopener" asp-controller="Documents" asp-action="Open" asp-route-id="@doc.Id"><i class="bi bi-file-earmark-lock"></i> View document (@doc.OriginalFileName)</a></div>
+                            @if (Model.Status == BookingStatus.Approved && doc.Status == DocumentStatus.Pending)
+                            {
+                                <form asp-action="ReviewDocument" method="post" class="row g-2 mt-1">
+                                    <input type="hidden" name="documentId" value="@doc.Id" />
+                                    <input type="hidden" name="bookingId" value="@Model.Id" />
+                                    <div class="col-md-6"><input name="note" class="form-control form-control-sm" maxlength="250" placeholder="Note to guest (optional)" /></div>
+                                    <div class="col-md-6 d-flex gap-2">
+                                        <button name="approve" value="true" class="btn btn-success btn-sm">Verify</button>
+                                        <button name="approve" value="false" class="btn btn-outline-danger btn-sm">Reject</button>
+                                    </div>
+                                </form>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(doc.ReviewNote)) { <div class="small text-muted mt-1">Note: @doc.ReviewNote</div> }
+                        }
+                    </div>
+                }
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="sb-panel">
+            <div class="sb-panel-title">Payment</div>
+            <div class="sb-price-row"><span>@Fmt.Money(Model.Property?.PricePerNight ?? 0) x @Model.Nights</span><span>@Fmt.Money(subtotal)</span></div>
+            <div class="sb-price-row"><span>Cleaning fee</span><span>@Fmt.Money(Model.CleaningFee)</span></div>
+            <div class="sb-price-row"><span>Service fee</span><span>@Fmt.Money(Model.ServiceFee)</span></div>
+            <hr class="my-2" />
+            <div class="sb-price-row fw-bold"><span>Total</span><span>@Fmt.Money(Model.TotalPrice)</span></div>
+            <div class="small text-muted mt-2">Payment: <strong>@Model.Payment?.Status</strong></div>
+        </div>
+    </div>
+</div>

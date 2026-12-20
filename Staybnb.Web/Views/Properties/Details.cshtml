@@ -1,0 +1,199 @@
+@model PropertyDetailsViewModel
+@{
+    var p = Model.Property;
+    ViewData["Title"] = p.Title;
+    var images = Model.ImageUrls.Count > 0 ? Model.ImageUrls : new List<string> { "/images/placeholder.svg" };
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var isGuest = User.IsInRole(RoleNames.Guest);
+    var isOwner = User.Identity?.IsAuthenticated == true && User.IsInRole(RoleNames.Host) && Model.HostId == User.GetUserId();
+}
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
+        <div>
+            <h1 class="h3 mb-1">@p.Title</h1>
+            <div class="text-muted">
+                <i class="bi bi-geo-alt-fill"></i> @p.City, South Africa
+                &middot; <span class="badge text-bg-light border">@p.PropertyType</span>
+                @if (!p.IsActive) { <span class="badge text-bg-warning">Not listed</span> }
+            </div>
+            <div class="small text-muted mt-1">
+                <i class="bi bi-people-fill"></i> @p.MaxGuests guests &middot;
+                <i class="bi bi-door-closed-fill"></i> @p.Bedrooms bedrooms &middot; @p.Beds beds &middot; @p.Bathrooms baths &middot;
+                <i class="bi bi-star-fill text-danger"></i> @Model.AverageRating.ToString("0.0") (@Model.Reviews.Count reviews)
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            @if (isGuest)
+            {
+                <form asp-action="ToggleWishlist" asp-route-id="@p.Id" method="post">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">
+                        <i class="bi @(Model.IsWishlisted ? "bi-heart-fill text-danger" : "bi-heart")"></i> @(Model.IsWishlisted ? "Saved" : "Save")
+                    </button>
+                </form>
+            }
+            <div class="text-end">
+                <div class="fw-semibold">@Model.HostName</div>
+                <span class="badge bg-danger">Verified Host</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="sb-gallery @(images.Count == 1 ? "single" : "")">
+        <img class="sb-gallery-main" src="@images[0]" alt="@p.Title" onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+        @if (images.Count > 1)
+        {
+            <div class="sb-gallery-side">
+                <img src="@images[1]" alt="@p.Title photo 2" onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+                @if (images.Count > 2)
+                {
+                    <img src="@images[2]" alt="@p.Title photo 3" onerror="this.onerror=null;this.src='/images/placeholder.svg'" />
+                }
+                else
+                {
+                    <img src="@images[0]" alt="" />
+                }
+            </div>
+        }
+    </div>
+
+    <div class="row mt-4 g-4">
+        <div class="col-lg-7">
+            <h2 class="h5">About this place</h2>
+            <p style="white-space: pre-line">@p.Description</p>
+            <p class="text-muted small mb-4"><i class="bi bi-pin-map"></i> @p.Address</p>
+
+            <hr />
+            <h2 class="h5">Amenities</h2>
+            @if (Model.Amenities.Count == 0)
+            {
+                <p class="text-muted">The host has not listed any amenities yet.</p>
+            }
+            else
+            {
+                <div class="row">
+                    @foreach (var a in Model.Amenities)
+                    {
+                        <div class="col-6"><div class="sb-amenity"><i class="bi @a.IconClass"></i> @a.Name</div></div>
+                    }
+                </div>
+            }
+
+            <hr />
+            <div class="d-flex justify-content-between align-items-center">
+                <h2 class="h5 mb-0">Reviews</h2>
+                @if (isAuthenticated && !isOwner)
+                {
+                    <a class="btn btn-outline-brand btn-sm" asp-controller="Messages" asp-action="Start" asp-route-propertyId="@p.Id"><i class="bi bi-chat-dots"></i> Contact host</a>
+                }
+            </div>
+
+            @if (Model.CanReview)
+            {
+                <form asp-action="AddReview" asp-route-id="@p.Id" method="post" class="sb-panel mt-3">
+                    <div class="sb-panel-title">Rate your stay</div>
+                    <div class="row g-2">
+                        <div class="col-md-3">
+                            <select name="rating" class="form-select" aria-label="Rating">
+                                @for (var i = 5; i >= 1; i--)
+                                {
+                                    <option value="@i">@i star@(i == 1 ? "" : "s")</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-9">
+                            <input name="comment" maxlength="1000" class="form-control" placeholder="Share a few words about your stay (optional)" />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-brand btn-sm mt-2">Submit review</button>
+                </form>
+            }
+
+            @if (Model.Reviews.Count == 0)
+            {
+                <p class="text-muted mt-3">No reviews yet.</p>
+            }
+            else
+            {
+                @foreach (var r in Model.Reviews)
+                {
+                    <div class="py-3 border-bottom">
+                        <div class="fw-semibold">@(r.Reviewer?.FullName ?? "Guest") <span class="text-danger ms-2"><i class="bi bi-star-fill"></i> @r.Rating</span></div>
+                        <div class="small text-muted">@Fmt.Date(r.CreatedAt)</div>
+                        @if (!string.IsNullOrWhiteSpace(r.Comment)) { <div>@r.Comment</div> }
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="col-lg-5">
+            <div class="sb-book-card" id="bookingWidget"
+                 data-quote-url="@Url.Action("Quote", "Properties")"
+                 data-property-id="@p.Id"
+                 data-max-guests="@p.MaxGuests">
+                <div class="d-flex align-items-baseline gap-1 mb-3">
+                    <span class="h4 mb-0">@Fmt.Money(p.PricePerNight)</span><span class="text-muted">/ night</span>
+                </div>
+
+                @if (isOwner)
+                {
+                    <div class="alert alert-info small mb-0">This is your listing. <a asp-controller="Host" asp-action="Properties">Manage it from your dashboard</a>.</div>
+                }
+                else if (!p.IsActive)
+                {
+                    <div class="alert alert-warning small mb-0">This listing is not currently accepting bookings.</div>
+                }
+                else if (!Model.CanBook)
+                {
+                    <div class="alert alert-info small mb-0">Booking is available to Guest accounts.</div>
+                }
+                else
+                {
+                    <form asp-controller="Bookings" asp-action="Create" method="post">
+                        <input type="hidden" name="PropertyId" value="@p.Id" />
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label for="CheckInDate" class="form-label small text-muted mb-1">CHECK-IN</label>
+                                <input type="date" id="CheckInDate" name="CheckInDate" class="form-control"
+                                       value="@Fmt.Input(Model.Booking.CheckInDate)" min="@Fmt.Input(DateTime.Today)" required />
+                            </div>
+                            <div class="col-6">
+                                <label for="CheckOutDate" class="form-label small text-muted mb-1">CHECKOUT</label>
+                                <input type="date" id="CheckOutDate" name="CheckOutDate" class="form-control"
+                                       value="@Fmt.Input(Model.Booking.CheckOutDate)" min="@Fmt.Input(DateTime.Today.AddDays(1))" required />
+                            </div>
+                        </div>
+                        <label for="GuestCount" class="form-label small text-muted mb-1">GUESTS (max @p.MaxGuests)</label>
+                        <div class="input-group mb-3">
+                            <button type="button" class="btn btn-outline-secondary" id="guestMinus" aria-label="Fewer guests">&minus;</button>
+                            <input type="number" id="GuestCount" name="GuestCount" class="form-control text-center" value="1" min="1" max="@p.MaxGuests" required />
+                            <button type="button" class="btn btn-outline-secondary" id="guestPlus" aria-label="More guests">+</button>
+                        </div>
+
+                        <div id="quoteError" class="alert alert-danger small py-2 d-none"></div>
+                        <div id="priceBreakdown" class="mb-3 d-none">
+                            <div class="sb-price-row"><span id="qNightsLabel"></span><span id="qSubtotal"></span></div>
+                            <div class="sb-price-row"><span>Cleaning fee</span><span id="qCleaning"></span></div>
+                            <div class="sb-price-row"><span>Service fee</span><span id="qService"></span></div>
+                            <hr class="my-2" />
+                            <div class="sb-price-row fw-bold"><span>Total</span><span id="qTotal"></span></div>
+                        </div>
+
+                        @if (isAuthenticated)
+                        {
+                            <button type="submit" class="btn btn-brand w-100">Request to book</button>
+                            <p class="text-center text-muted small mt-2 mb-0">You won't be charged until the host approves.</p>
+                        }
+                        else
+                        {
+                            <a class="btn btn-brand w-100" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Url.Action("Details", "Properties", new { id = p.Id })">Log in to book</a>
+                        }
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/booking-quote.js" asp-append-version="true"></script>
+}

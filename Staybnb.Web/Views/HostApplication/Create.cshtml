@@ -1,0 +1,20 @@
+@model PropertyFormViewModel
+@{
+    ViewData["Title"] = "Become a Host";
+}
+<div class="container py-4" style="max-width: 860px;">
+    <h1 class="h3">Become a Host</h1>
+    <p class="text-muted">Tell us about your property. An admin reviews every application. An application <strong>must include at least one photo</strong>.</p>
+
+    <form asp-action="Create" method="post" enctype="multipart/form-data" novalidate>
+        <partial name="_PropertyFormFields" model="Model" />
+        <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-brand">Submit application</button>
+            <a class="btn btn-outline-secondary" asp-controller="Guest" asp-action="Dashboard">Cancel</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

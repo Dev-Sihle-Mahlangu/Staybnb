@@ -1,0 +1,36 @@
+@model CheckInConfigViewModel
+@{
+    ViewData["Title"] = "Check-in process";
+}
+<div style="max-width: 760px;">
+    <p class="text-muted">Configure what guests see when they check in to <strong>@Model.PropertyTitle</strong>: the house rules and the documents they must upload.</p>
+
+    <form asp-action="CheckInConfig" method="post" novalidate>
+        <input type="hidden" asp-for="PropertyId" />
+        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+        <div class="sb-panel">
+            <div class="mb-3">
+                <label asp-for="Title" class="form-label"></label>
+                <input asp-for="Title" class="form-control" />
+                <span asp-validation-for="Title" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Rules" class="form-label"></label>
+                <textarea asp-for="Rules" class="form-control" rows="7"></textarea>
+                <span asp-validation-for="Rules" class="text-danger small"></span>
+            </div>
+            <div class="mb-1">
+                <label asp-for="RequiredDocuments" class="form-label"></label>
+                <textarea asp-for="RequiredDocuments" class="form-control" rows="3" placeholder="ID or Passport"></textarea>
+                <div class="form-text">Leave empty if you do not need any documents. Guests upload one file per line.</div>
+                <span asp-validation-for="RequiredDocuments" class="text-danger small"></span>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-brand">Save check-in process</button>
+        <a class="btn btn-outline-secondary" asp-action="Properties">Cancel</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

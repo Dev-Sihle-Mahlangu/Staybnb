@@ -1,0 +1,49 @@
+@model UserManagementViewModel
+@{
+    ViewData["Title"] = "User management";
+}
+<p class="text-muted">Find a Guest account and promote it to Admin. Only SuperAdmins can do this.</p>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-5"><input name="search" value="@Model.Search" class="form-control" placeholder="Search name or email" /></div>
+    <div class="col-md-3">
+        <select name="role" class="form-select">
+            <option value="">All roles</option>
+            @foreach (var r in RoleNames.All)
+            {
+                <option value="@r" selected="@(Model.Role == r)">@r</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-4 d-flex gap-2">
+        <button class="btn btn-brand">Search</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Reset</a>
+    </div>
+</form>
+
+<div class="sb-panel p-0 table-responsive">
+    <table class="table table-hover mb-0">
+        <thead class="table-light"><tr><th>Name</th><th>Email</th><th>Roles</th><th>Joined</th><th></th></tr></thead>
+        <tbody>
+        @if (Model.Users.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-4">No users found.</td></tr> }
+        @foreach (var u in Model.Users)
+        {
+            <tr>
+                <td>@u.FullName</td>
+                <td>@u.Email</td>
+                <td>@foreach (var role in u.Roles) { <span class="badge text-bg-light border me-1">@role</span> }</td>
+                <td>@Fmt.Date(u.CreatedAt)</td>
+                <td class="text-end">
+                    @if (u.CanPromote)
+                    {
+                        <form asp-action="PromoteToAdmin" asp-route-id="@u.Id" asp-route-search="@Model.Search" asp-route-role="@Model.Role" method="post" data-confirm="Promote @u.FullName to Admin?">
+                            <button class="btn btn-outline-brand btn-sm">Promote to Admin</button>
+                        </form>
+                    }
+                    else { <span class="small text-muted">Not eligible</span> }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

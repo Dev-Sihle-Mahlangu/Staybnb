@@ -1,0 +1,62 @@
+@model NotificationsViewModel
+@{
+    ViewData["Title"] = "Notifications";
+}
+<div class="@(User.IsInRole(RoleNames.Guest) ? "container py-4" : "")">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h1 class="h4 mb-0">Notification centre</h1>
+        @if (Model.UnreadCount > 0)
+        {
+            <form asp-action="MarkAllRead" method="post"><button class="btn btn-outline-secondary btn-sm">Mark all as read</button></form>
+        }
+    </div>
+
+    <div class="sb-filter mb-3">
+        <a class="sb-pill @(Model.Filter == "all" ? "active" : "")" asp-action="Index" asp-route-filter="all">All (@Model.AllCount)</a>
+        <a class="sb-pill @(Model.Filter == "unread" ? "active" : "")" asp-action="Index" asp-route-filter="unread">Unread (@Model.UnreadCount)</a>
+        <a class="sb-pill @(Model.Filter == "read" ? "active" : "")" asp-action="Index" asp-route-filter="read">Read (@Model.ReadCount)</a>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="sb-panel p-0">
+                @if (Model.Items.Count == 0)
+                {
+                    <div class="text-center text-muted py-5">Nothing here.</div>
+                }
+                @foreach (var n in Model.Items)
+                {
+                    <a class="sb-notif @(n.IsRead ? "" : "unread") @(Model.Selected?.Id == n.Id ? "selected" : "")" asp-action="Index" asp-route-filter="@Model.Filter" asp-route-selectedId="@n.Id">
+                        <div class="d-flex justify-content-between">
+                            <strong>@n.Title</strong>
+                            <span class="small text-muted">@Fmt.TimeAgo(n.CreatedAt)</span>
+                        </div>
+                        <div class="small text-muted">@n.Message</div>
+                    </a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="sb-panel">
+                @if (Model.Selected == null)
+                {
+                    <p class="text-muted mb-0">Select a notification to read it.</p>
+                }
+                else
+                {
+                    <span class="badge text-bg-light border mb-2">@Model.Selected.Type</span>
+                    <h2 class="h6">@Model.Selected.Title</h2>
+                    <p>@Model.Selected.Message</p>
+                    <div class="small text-muted mb-3">@Fmt.DateTimeLocal(Model.Selected.CreatedAt)</div>
+                    <div class="d-flex gap-2">
+                        @if (!string.IsNullOrEmpty(Model.Selected.Link) && Url.IsLocalUrl(Model.Selected.Link))
+                        {
+                            <a class="btn btn-brand btn-sm" href="@Model.Selected.Link">Open</a>
+                        }
+                        <form asp-action="Delete" asp-route-id="@Model.Selected.Id" method="post"><button class="btn btn-outline-danger btn-sm">Delete</button></form>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

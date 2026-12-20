@@ -1,0 +1,75 @@
+@model Booking
+@{
+    ViewData["Title"] = "Booking #" + Model.Id;
+    var checkInStatus = Model.GuestCheckIn?.Status ?? CheckInStatus.NotStarted;
+    var subtotal = Model.TotalPrice - Model.CleaningFee - Model.ServiceFee;
+}
+<div class="container py-4">
+    <a asp-action="Index" class="small text-decoration-none"><i class="bi bi-chevron-left"></i> My bookings</a>
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mt-2 mb-4">
+        <div>
+            <h1 class="h3 mb-1">@Model.Property?.Title</h1>
+            <div class="text-muted"><i class="bi bi-geo-alt-fill"></i> @Model.Property?.City &middot; Hosted by @Model.Property?.Host?.FullName</div>
+        </div>
+        <span class="badge fs-6 @Fmt.BookingBadge(Model.Status)">@Model.Status</span>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="sb-panel">
+                <div class="sb-panel-title">Your trip</div>
+                <div class="row">
+                    <div class="col-6"><div class="small text-muted">Check-in</div><div class="fw-semibold">@Fmt.Date(Model.CheckInDate)</div></div>
+                    <div class="col-6"><div class="small text-muted">Check-out</div><div class="fw-semibold">@Fmt.Date(Model.CheckOutDate)</div></div>
+                    <div class="col-6 mt-3"><div class="small text-muted">Guests</div><div class="fw-semibold">@Model.GuestCount</div></div>
+                    <div class="col-6 mt-3"><div class="small text-muted">Nights</div><div class="fw-semibold">@Model.Nights</div></div>
+                </div>
+                <hr />
+                <div class="small text-muted">Address</div>
+                <div>@Model.Property?.Address</div>
+            </div>
+
+            @if (Model.Status == BookingStatus.Approved || Model.Status == BookingStatus.CheckedIn || Model.Status == BookingStatus.Completed)
+            {
+                <div class="sb-panel">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="sb-panel-title mb-1">Online check-in</div>
+                            <span class="badge @Fmt.CheckInBadge(checkInStatus)">@checkInStatus</span>
+                        </div>
+                        <a class="btn btn-brand" asp-controller="CheckIn" asp-action="Index" asp-route-id="@Model.Id">
+                            @(checkInStatus == CheckInStatus.NotStarted ? "Start check-in" :
+                              checkInStatus is CheckInStatus.InProgress or CheckInStatus.ActionRequired ? "Continue check-in" : "View check-in")
+                        </a>
+                    </div>
+                    @if (checkInStatus == CheckInStatus.ActionRequired)
+                    {
+                        <div class="alert alert-danger mt-3 mb-0 small">Your host rejected a document. Please upload a new one.</div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="col-lg-5">
+            <div class="sb-panel">
+                <div class="sb-panel-title">Price details</div>
+                <div class="sb-price-row"><span>@Fmt.Money(Model.Property?.PricePerNight ?? 0) x @Model.Nights night@(Model.Nights == 1 ? "" : "s")</span><span>@Fmt.Money(subtotal)</span></div>
+                <div class="sb-price-row"><span>Cleaning fee</span><span>@Fmt.Money(Model.CleaningFee)</span></div>
+                <div class="sb-price-row"><span>Service fee</span><span>@Fmt.Money(Model.ServiceFee)</span></div>
+                <hr class="my-2" />
+                <div class="sb-price-row fw-bold"><span>Total</span><span>@Fmt.Money(Model.TotalPrice)</span></div>
+                <div class="small text-muted mt-2">Payment status: <strong>@Model.Payment?.Status</strong></div>
+            </div>
+
+            <div class="d-flex gap-2 flex-wrap">
+                <a class="btn btn-outline-secondary" asp-controller="Messages" asp-action="Conversation" asp-route-id="@Model.Property?.HostId"><i class="bi bi-chat-dots"></i> Message host</a>
+                @if (Model.Status == BookingStatus.Pending || Model.Status == BookingStatus.Approved)
+                {
+                    <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" data-confirm="Cancel this booking?">
+                        <button type="submit" class="btn btn-outline-danger">Cancel booking</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
